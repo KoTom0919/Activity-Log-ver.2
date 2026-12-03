@@ -25,6 +25,179 @@
   <link rel="manifest" href="./manifest.json">
 
   <link rel="stylesheet" href="style.css?v=33">
+  <style>
+.app-guide-menu {
+    width: min(440px, calc(100% - 32px));
+    max-height: 85vh;
+    padding: 18px;
+    border: 1px solid #cdc3dc;
+    border-radius: 16px;
+    color: #292139;
+    background: #fff;
+}
+
+.app-guide-menu::backdrop {
+    background: rgb(27 20 39 / 48%);
+}
+
+.app-guide-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.app-guide-header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.app-guide-header button,
+.app-guide-actions button {
+    min-height: 42px;
+    border: 1px solid #cdc3dc;
+    border-radius: 8px;
+    background: #f8f5fc;
+    color: #392455;
+    cursor: pointer;
+}
+
+.app-guide-header button {
+    min-width: 42px;
+    font-size: 1.3rem;
+}
+
+#activityGuideHighlight,
+.app-guide-card {
+    box-sizing: border-box;
+    position: fixed;
+    z-index: 10030;
+}
+
+#activityGuideHighlight {
+    pointer-events: none;
+    border: 3px solid #7143a6;
+    border-radius: 10px;
+    box-shadow: 0 0 0 2px #fff;
+}
+
+.app-guide-card {
+    width: 360px;
+    padding: 12px;
+    border: 1px solid #a18ab7;
+    border-radius: 12px;
+    color: #292139;
+    background: #fff;
+    box-shadow: 0 5px 20px rgb(41 33 57 / 25%);
+    overflow: auto;
+}
+
+.app-guide-card[data-side] {
+    overflow: visible;
+}
+
+.app-guide-card[data-side]::before {
+    position: absolute;
+    left: calc(var(--guide-arrow) - 7px);
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    content: "";
+    transform: rotate(45deg);
+}
+
+.app-guide-card[data-side="below"]::before {
+    top: -8px;
+    border-top: 1px solid #a18ab7;
+    border-left: 1px solid #a18ab7;
+}
+
+.app-guide-card[data-side="above"]::before {
+    bottom: -8px;
+    border-right: 1px solid #a18ab7;
+    border-bottom: 1px solid #a18ab7;
+}
+
+#activityGuideProgress {
+    margin: 0 0 6px;
+    color: #593883;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+#activityGuideInstruction {
+    margin: 0 0 12px;
+    font-size: .92rem;
+    line-height: 1.5;
+}
+
+.app-guide-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.app-guide-actions button {
+    padding: 4px 1px;
+    font-size: .82rem;
+}
+
+#activityGuideNext {
+    border-color: #674091;
+    color: #fff;
+    background: #674091;
+}
+
+.app-guide-actions button:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+@media print {
+    #activityGuideLayer,
+    #activityGuideMenu {
+        display: none !important;
+    }
+}
+
+#activityGuideTopics {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+#activityGuideTopics button {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #cdc3dc;
+    border-radius: 8px;
+    background: #f8f5fc;
+    color: #392455;
+    text-align: left;
+    font: inherit;
+}
+
+@media screen {
+    .app-header {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+
+    #activityGuideOpen {
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+        font-size: 1.2rem;
+        white-space: nowrap;
+    }
+
+    .app-header #openPrintDialogButton,
+    .app-header #openSettingsDialogButton {
+        min-height: 44px;
+        white-space: nowrap;
+    }
+}
+  </style>
 </head>
 
 
@@ -34,6 +207,9 @@
     <button id="openPrintDialogButton" class="header-print-button" type="button">
       印刷
     </button>
+
+    <button id="activityGuideOpen" class="header-transfer-button" type="button"
+      aria-label="アプリの使い方ガイド" aria-haspopup="dialog">？</button>
 
     <button id="openSettingsDialogButton" class="header-transfer-button" type="button" aria-haspopup="dialog">
       設定
@@ -432,7 +608,7 @@
         <button id="settingsOtherAppsButton" class="app-settings-item" type="button">
           <span class="app-settings-symbol">▦</span>
           <span>
-            ホーム画面に移動
+            ホームページに移動
             <small>ほかのアプリを探す</small>
           </span>
           <span aria-hidden="true">›</span>
@@ -564,12 +740,303 @@
     </button>
   </nav>
 
+
+  <dialog id="activityGuideMenu" class="app-guide-menu" aria-labelledby="activityGuideTitle">
+    <form method="dialog">
+      <div class="app-guide-header">
+        <h2 id="activityGuideTitle">アプリの使い方ガイド</h2>
+        <button type="submit" aria-label="ガイドを閉じる">×</button>
+      </div>
+    </form>
+    <div id="activityGuideTopics"></div>
+  </dialog>
+
+  <div id="activityGuideLayer" hidden>
+    <div id="activityGuideHighlight" aria-hidden="true" hidden></div>
+    <aside class="app-guide-card" aria-label="操作ガイド">
+      <div role="status" aria-atomic="true">
+        <p id="activityGuideProgress"></p>
+        <p id="activityGuideInstruction"></p>
+      </div>
+      <div class="app-guide-actions">
+        <button id="activityGuideBack" type="button">戻る</button>
+        <button id="activityGuideNext" type="button">次へ</button>
+      </div>
+    </aside>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   
   <script src="https://kotom0919.github.io/App-menu/app-menu.js?v=2"></script>
 
   <script src="script.js?v=33"></script>
   <script defer src="https://kotom0919.github.io/App-menu/notices.js"></script>
+  <script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const opener = byId("activityGuideOpen");
+  const menu = byId("activityGuideMenu");
+  const layer = byId("activityGuideLayer");
+  const outline = byId("activityGuideHighlight");
+  const card = layer.querySelector(".app-guide-card");
+  const back = byId("activityGuideBack");
+  const next = byId("activityGuideNext");
+
+  const panels = {
+    settings: ["appSettingsDialog", "openSettingsDialogButton", "closeAppSettingsButton"],
+    print: ["printDialog", "openPrintDialogButton", "cancelPrintButton"],
+    transfer: ["transferDialog", "settingsTransferButton", "closeTransferDialogButton"],
+    share: ["appShareDialog", "settingsShareButton", "closeAppShareButton"]
+  };
+
+  const topics = [
+    {
+      title: "記録",
+      page: "inputPage",
+      steps: [
+        ["#recordDate", "記録する日付を選びます。"],
+        ["#recordTime", "活動した時刻を入力します。今の日付と時刻を入れるには、隣のボタンを押します。"],
+        ["#activity", "活動内容を入力します。よく使う活動は「定期的な活動」から呼び出せます。"],
+        ["#moodButtons", "活動したときの気分を入力します。数値の範囲や入力方式は、気分欄の設定ボタンで変更できます。"],
+        ["#saveButton", "「記録する」を押すと保存されます。保存した内容は下の「時系列」で確認できます。"]
+      ]
+    },
+    {
+      title: "予定",
+      page: "planPage",
+      steps: [
+        ["#planActivity", "これから行う活動を入力します。"],
+        ["#planDate", "予定日を選びます。繰り返す予定の場合は開始日を選び、下の欄に時刻を入力します。"],
+        ["#planRepeat", "「その日限り」「毎日」「毎週」から選びます。「毎週」は開始日と同じ曜日に表示されます。"],
+        ["#savePlanButton", "「予定を登録」を押します。登録した内容は下の「未完了の予定」で確認できます。"],
+        ['[data-page="timelinePage"]', "予定を実行したら「時系列」で該当日の予定を開き、「完了」から実際の時刻と気分を記録できます。"]
+      ]
+    },
+    {
+      title: "時系列で見る",
+      page: "timelinePage",
+      steps: [
+        ["#timelineDisplayDate", "表示日を選ぶと、その日の記録と予定が表示されます。「全て表示」で日付の絞り込みを解除できます。"],
+        ["#dailyMemo", "日付を選んだ状態で「この日のメモ」を入力し、「メモを保存」を押します。"],
+        ["#timeline", "ここに活動内容、時刻、気分が表示されます。保存済みの記録は「編集」から修正でき、予定は「完了」から記録にできます。"]
+      ]
+    },
+    {
+      title: "グラフで見る",
+      page: "graphPage",
+      steps: [
+        ["#graphDisplayDate", "表示日を選ぶと、その日の気分を確認できます。「全て表示」で日付の絞り込みを解除できます。"],
+        ["#moodGraphMode", "気分を「元の数値」と「0〜100％換算」で切り替えられます。換算には、記録した時点の気分の設定範囲を使います。"],
+        ["#graphNote", "グラフの横軸は時刻、縦軸は気分です。記録があると、時間ごとの変化を確認できます。"]
+      ]
+    },
+    {
+      title: "検索",
+      page: "searchPage",
+      steps: [
+        ["#searchStartDate", "期間を絞るときは開始日や終了日を指定します。"],
+        ["#searchKeyword", "活動内容に含まれる言葉を入力します。空欄でも検索できます。"],
+        ["#searchMood", "気分の数値を入れると、その値と一致する記録に絞れます。"],
+        ["#searchButton", "「検索」を押すと、条件に合う記録が下に表示されます。「クリア」で条件を消せます。"]
+      ]
+    },
+    {
+      title: "印刷",
+      steps: [
+        ["#openPrintDialogButton", "上の「印刷」を押します。"],
+        ["#printStartDate", "印刷する期間の開始日と終了日を選びます。1日分なら両方に同じ日を指定します。", "print"],
+        ["#executePrintButton", "「印刷」を押すと、指定期間の活動記録を日ごとにまとめた印刷画面が開きます。", "print"]
+      ]
+    },
+    {
+      title: "データの移行",
+      steps: [
+        ["#openSettingsDialogButton", "上の「設定」を押します。"],
+        ["#settingsTransferButton", "「データの移行」を押します。", "settings"],
+        ["#exportDataButton", "旧端末で「データを書き出す」を押し、JSONファイルを保存します。クラウドストレージなどで、そのファイルを新端末に移せます。", "transfer"],
+        ["#importDataButton", "新端末で同じ「データの移行」を開き、「データを読み込む」で保存したJSONファイルを選びます。確認画面で続けると、新端末のデータはバックアップの内容に置き換わります。", "transfer"]
+      ]
+    },
+    {
+      title: "アプリをシェア",
+      steps: [
+        ["#openSettingsDialogButton", "上の「設定」を押します。"],
+        ["#settingsShareButton", "「アプリをシェア」を押します。", "settings"],
+        ["#copyAppShareButton", "「URLをコピー」でアプリのリンクをコピーできます。「共有する」から端末の共有メニューも使えます。", "share"],
+        ["#appShareQr", "別の端末のカメラなどでQRコードを読み取ると、アプリを開けます。", "share"]
+      ]
+    }
+  ];
+
+  let topic;
+  let step = 0;
+  let target;
+  let frame = 0;
+
+  function panelElement(key) {
+    return key ? byId(panels[key][0]) : null;
+  }
+
+  function closePanels(except) {
+    Object.entries(panels).forEach(([key, [id, , close]]) => {
+      if (key !== except && !byId(id).classList.contains("hidden")) byId(close).click();
+    });
+  }
+
+  function showStep(index) {
+    step = index;
+    const [selector, instruction, panel] = topic.steps[step];
+    closePanels(panel);
+    const container = panelElement(panel);
+    if (container?.classList.contains("hidden")) byId(panels[panel][1]).click();
+    const parent = container || document.body;
+    if (layer.parentElement !== parent) parent.append(layer);
+
+    target = document.querySelector(selector);
+    byId("activityGuideProgress").textContent = topic.title + "　" + (step + 1) + " / " + topic.steps.length;
+    byId("activityGuideInstruction").textContent = instruction;
+    next.textContent = step === topic.steps.length - 1 ? "完了" : "次へ";
+    layer.hidden = false;
+    target?.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    position();
+    next.focus({ preventScroll: true });
+    schedulePosition();
+  }
+
+  function endGuide(restoreFocus = true) {
+    const previousTarget = target;
+    topic = null;
+    target = null;
+    layer.hidden = true;
+    document.body.append(layer);
+    if (!restoreFocus) return;
+    const destination = previousTarget?.matches("button:enabled, input:enabled, textarea:enabled, select:enabled")
+      && previousTarget.getClientRects().length
+      ? previousTarget
+      : Object.values(panels).map(([id, , close]) => !byId(id).classList.contains("hidden") && byId(close)).find(Boolean) || opener;
+    destination.focus({preventScroll: true});
+  }
+
+  const topicsList = byId("activityGuideTopics");
+  topics.forEach(item => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = item.title;
+    button.addEventListener("click", () => {
+      menu.close();
+      topic = item;
+      const tab = item.page && document.querySelector('[data-page="' + item.page + '"]');
+      if (tab && !tab.classList.contains("active")) {
+        tab.click();
+        window.scrollTo({top: 0, behavior: "instant"});
+      }
+      showStep(0);
+    });
+    topicsList.append(button);
+  });
+
+  opener.addEventListener("click", () => {
+    if (topic) endGuide(false);
+    menu.showModal();
+  });
+  back.addEventListener("click", () => {
+    if (step > 0) {
+      showStep(step - 1);
+    } else {
+      endGuide(false);
+      closePanels();
+      menu.showModal();
+    }
+  });
+  next.addEventListener("click", () => {
+    if (step === topic.steps.length - 1) endGuide();
+    else showStep(step + 1);
+  });
+
+  // Follow manual clicks that open a dialog described in the next step.
+  document.addEventListener("click", event => {
+    if (!topic || !event.isTrusted) return;
+    const button = event.target.closest("button");
+    const nextPanel = topic.steps[step + 1]?.[2];
+    if (nextPanel && button?.id === panels[nextPanel][1]) showStep(step + 1);
+    else if (button?.matches(".nav-button") && button.dataset.page !== topic.page) endGuide(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (topic && event.key === "Escape") {
+      event.preventDefault();
+      endGuide();
+    }
+  });
+
+  const observer = new MutationObserver(() => {
+    const currentPanel = topic && panelElement(topic.steps[step][2]);
+    if (currentPanel?.classList.contains("hidden")) endGuide(false);
+  });
+  Object.values(panels).forEach(([id]) => observer.observe(byId(id), {
+    attributes: true, attributeFilter: ["class"]
+  }));
+
+  window.addEventListener("scroll", schedulePosition, {capture: true, passive: true});
+  window.addEventListener("resize", schedulePosition);
+  window.visualViewport?.addEventListener("resize", schedulePosition);
+  window.visualViewport?.addEventListener("scroll", schedulePosition);
+
+  function position() {
+      frame = 0;
+      if (!topic) return;
+
+      const viewport = window.visualViewport;
+      const left = viewport?.offsetLeft ?? 0;
+      const top = viewport?.offsetTop ?? 0;
+      const width = viewport?.width ?? window.innerWidth;
+      const height = viewport?.height ?? window.innerHeight;
+      const right = left + width;
+      const bottom = top + height;
+      const gap = 12;
+      card.style.maxWidth = Math.max(0, width - 2 * gap) + "px";
+      card.style.maxHeight = Math.max(0, height - 2 * gap) + "px";
+      const rect = target?.getBoundingClientRect();
+      const visible = rect && rect.width && rect.height &&
+          rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right;
+      const cardWidth = card.offsetWidth;
+      const cardHeight = card.offsetHeight;
+
+      outline.hidden = !visible;
+      card.removeAttribute("data-side");
+      let x = right - cardWidth - gap;
+      let y = bottom - cardHeight - gap;
+      if (visible) {
+          const x1 = Math.max(left + 4, rect.left - 3);
+          const y1 = Math.max(top + 4, rect.top - 3);
+          const x2 = Math.min(right - 4, rect.right + 3);
+          const y2 = Math.min(bottom - 4, rect.bottom + 3);
+          Object.assign(outline.style, {
+              left: x1 + "px", top: y1 + "px",
+              width: Math.max(0, x2 - x1) + "px", height: Math.max(0, y2 - y1) + "px"
+          });
+          const center = (x1 + x2) / 2;
+          x = Math.max(left + gap, Math.min(center - cardWidth / 2, x));
+          card.style.setProperty("--guide-arrow", Math.max(16, Math.min(center - x, cardWidth - 16)) + "px");
+          if (y2 + gap + cardHeight <= bottom - gap) {
+              y = y2 + gap;
+              card.dataset.side = "below";
+          } else if (y1 - gap - cardHeight >= top + gap) {
+              y = y1 - gap - cardHeight;
+              card.dataset.side = "above";
+          } else if (y1 - top > bottom - y2) {
+              y = top + gap;
+          }
+      }
+      card.style.left = x + "px";
+      card.style.top = Math.max(top + gap, y) + "px";
+  }
+
+  function schedulePosition() {
+      if (topic && !frame) frame = requestAnimationFrame(position);
+  }
+
+})();
+  </script>
 </body>
 
 </html>
