@@ -24,7 +24,7 @@
 
   <link rel="manifest" href="./manifest.json">
 
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=34">
   <style>
 .app-guide-menu {
     width: min(440px, calc(100% - 32px));
@@ -696,6 +696,7 @@
       <label for="printEndDate">終了日</label>
       <input id="printEndDate" type="date">
 
+      <label class="report-option"><input type="checkbox" id="includeDailyMemo" checked> 日ごとのメモを含める</label>
       <p id="printDialogMessage" class="filter-message" aria-live="polite"></p>
 
       <div class="form-actions">
@@ -703,12 +704,27 @@
           キャンセル
         </button>
         <button id="executePrintButton" class="primary-button" type="button">
-          印刷
+          プレビュー
         </button>
       </div>
     </div>
   </div>
 
+  <section id="activityPreview" hidden aria-label="印刷プレビュー">
+    <div class="report-tools">
+      <button type="button" id="reportBack">戻る</button>
+      <strong>印刷プレビュー</strong>
+      <button type="button" id="reportPrint">印刷</button>
+    </div>
+    <div class="report-tools">
+      <button type="button" id="makePdf">PDF作成</button>
+      <button type="button" id="sharePdf" hidden>共有</button>
+      <a id="savePdf" hidden>PDFを保存</a>
+      <span>パスワードなし</span>
+    </div>
+    <p id="reportStatus" role="status"></p>
+    <div id="reportPages"></div>
+  </section>
   <!-- 印刷専用 -->
   <div id="dailyPrintRoot" aria-hidden="true"></div>
 
@@ -769,7 +785,8 @@
   
   <script src="https://kotom0919.github.io/App-menu/app-menu.js?v=2"></script>
 
-  <script src="script.js?v=33"></script>
+  <script src="report-pdf.js?v=34"></script>
+  <script src="script.js?v=34"></script>
   <script defer src="https://kotom0919.github.io/App-menu/notices.js"></script>
   <script>
 (() => {
@@ -845,7 +862,7 @@
       steps: [
         ["#openPrintDialogButton", "上の「印刷」を押します。"],
         ["#printStartDate", "印刷する期間の開始日と終了日を選びます。1日分なら両方に同じ日を指定します。", "print"],
-        ["#executePrintButton", "「印刷」を押すと、指定期間の活動記録を日ごとにまとめた印刷画面が開きます。", "print"]
+        ["#executePrintButton", "「プレビュー」で内容を確認し、PDF作成・共有・保存または印刷ができます。", "print"]
       ]
     },
     {
